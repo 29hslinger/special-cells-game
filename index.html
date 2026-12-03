@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#061c24">
+    <title>Special Cells — Multiplayer Arena</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="game" aria-label="Multiplayer cell arena"></canvas>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Special Cells home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>SPECIAL<span class="brand-light">CELLS</span></span>
+        </a>
+        <div class="topbar-note"><span class="live-dot"></span><span id="connection-status">CELL EXPLORER</span></div>
+      </header>
+
+      <section class="hud" id="hud" hidden aria-live="polite">
+        <div class="hud-card growth-card">
+          <span class="hud-label">CELL GROWTH</span>
+          <div class="growth-line">
+            <span class="growth-icon" id="growth-icon">✳</span>
+            <span class="growth-value" id="growth-value">1</span>
+            <span class="growth-unit">MASS</span>
+          </div>
+          <div class="progress-track"><span id="growth-progress"></span></div>
+          <span class="progress-caption" id="growth-caption">GROW TO THRIVE</span>
+        </div>
+        <div class="hud-card score-card">
+          <span class="hud-label">ROUND TIME</span>
+          <strong id="timer">00:00</strong>
+          <span class="score-subtitle">Points</span>
+        </div>
+        <div class="hud-card leaderboard">
+          <span class="hud-label">TOP 10 — POINTS / MASS</span>
+          <ol id="nearby-list"></ol>
+        </div>
+      </section>
+
+      <div class="world-label" id="world-label" hidden><span></span> THE MICROSCOPIC WORLD</div>
+
+      <section class="welcome-screen" id="welcome-screen">
+        <div class="welcome-content">
+          <div class="eyebrow"><span></span> THE SPECIAL CELLS EXPLORER</div>
+          <h1>One tiny cell.<br><em>A big world.</em></h1>
+          <p class="welcome-copy">Grow by collecting glowing orbs, answer cell questions, and see if you can outgrow the other players.</p>
+          <label class="player-name-label" for="player-name">NAME YOUR CELL</label>
+          <input class="player-name-input" id="player-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Cell Explorer" required>
+          <div class="choice-label">PICK A WAY TO EXPLORE</div>
+          <div class="cell-choices mode-choices">
+            <button class="cell-choice" id="learn-mode" type="button">
+              <span class="mode-icon" aria-hidden="true">◎</span>
+              <span class="choice-copy"><strong>Learn about cells</strong><small>Explore a guide to 11 specialised cells</small></span>
+              <span class="choice-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="cell-choice" id="match-mode" type="button">
+              <span class="mode-icon" aria-hidden="true">↔</span>
+              <span class="choice-copy"><strong>Practice matching</strong><small>Match all 11 cells to their descriptions</small></span>
+              <span class="choice-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="cell-choice" id="multiplayer-mode" type="button">
+              <span class="mode-icon" aria-hidden="true">✳</span>
+              <span class="choice-copy"><strong>Play multiplayer</strong><small>Eat orbs, answer quizzes, and eat smaller cells</small></span>
+              <span class="choice-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="controls-hint"><span class="key-hint">W</span><span class="key-hint">A</span><span class="key-hint">S</span><span class="key-hint">D</span> to move <span class="hint-divider">·</span> or point with your mouse</div>
+        </div>
+        <div class="welcome-decoration" aria-hidden="true"><span></span><i></i><b></b></div>
+      </section>
+
+      <section class="activity-screen" id="learn-screen" hidden aria-labelledby="learn-title">
+        <div class="activity-content">
+          <button class="back-button" type="button" data-home>← BACK TO HOME</button>
+          <div class="eyebrow"><span></span> CELL FIELD GUIDE</div>
+          <h2 id="learn-title">Meet the <em>specialists.</em></h2>
+          <p class="activity-intro">Every specialised cell has features that help it do its particular job. Explore all 11 below.</p>
+          <div class="cell-library" id="cell-library"></div>
+        </div>
+      </section>
+
+      <section class="activity-screen" id="quiz-screen" hidden aria-labelledby="quiz-title">
+        <div class="activity-content quiz-content">
+          <button class="back-button" type="button" data-home>← BACK TO HOME</button>
+          <div class="eyebrow"><span></span> CELL MATCH CHALLENGE</div>
+          <h2 id="quiz-title">Name that <em>cell.</em></h2>
+          <div class="quiz-card">
+            <div class="quiz-progress"><span id="quiz-counter">QUESTION 1 OF 11</span><span id="quiz-score">SCORE 0</span></div>
+            <p class="quiz-description" id="quiz-description"></p>
+            <div class="quiz-options" id="match-options"></div>
+            <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
+            <button class="play-button quiz-next" id="quiz-next" type="button" hidden>NEXT QUESTION <span>↗</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="timed-quiz" id="timed-quiz" hidden aria-labelledby="timed-quiz-title">
+        <div class="timed-quiz-card">
+          <div class="eyebrow"><span></span> CELL CHECK — ANSWER BEFORE TIME RUNS OUT</div>
+          <h2 id="timed-quiz-title">Which cell is it?</h2>
+          <div class="quiz-countdown" id="quiz-countdown" aria-live="off"></div>
+          <p class="timed-quiz-description" id="timed-quiz-description"></p>
+          <div class="quiz-options" id="timed-quiz-options"></div>
+          <p class="quiz-feedback" id="timed-quiz-feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="end-screen" id="round-end" hidden aria-labelledby="round-end-title">
+        <div class="end-card">
+          <div class="eyebrow"><span></span> ROUND COMPLETE</div>
+          <h2 id="round-end-title">Time's up!</h2>
+          <p id="round-end-summary"></p>
+          <div class="final-leaderboard">
+            <span class="hud-label">TOP 10 — POINTS / MASS</span>
+            <ol id="final-leaderboard-list"></ol>
+          </div>
+          <button class="play-button" id="play-again" type="button">PLAY NEXT ROUND <span>↗</span></button>
+        </div>
+      </section>
+
+      <footer class="bottom-bar" id="bottom-bar">
+        <span>A SPECIAL CELLS EXPLORER</span>
+        <span class="footer-center">A WORLD FULL OF POSSIBILITIES</span>
+        <button id="leave-game" type="button" hidden>LEAVE GAME ↗</button>
+      </footer>
+    </main>
+    <script src="cells.js" defer></script>
+    <script src="game.js" defer></script>
+  </body>
+</html>
