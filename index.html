@@ -54,7 +54,7 @@
             <ul>
               <li>Collect glowing orbs to grow and earn 10 points.</li>
               <li>Move with WASD, arrow keys, or your pointer.</li>
-              <li>Answer a cell question every 20 seconds. Some show a picture—type the cell name.</li>
+              <li>Answer a cell description question every 20 seconds by choosing the correct cell.</li>
               <li>Run into a bot to answer 2 questions. Get both right to eat it and earn 40 points.</li>
               <li>Any wrong bot answer shrinks your cell and costs 30 points. Eaten bots return after 30 seconds.</li>
             </ul>
@@ -94,14 +94,6 @@
           <div class="quiz-countdown" id="quiz-countdown" aria-live="off"></div>
           <div class="bot-question-count" id="bot-question-count" hidden></div>
           <p class="timed-quiz-description" id="timed-quiz-description"></p>
-          <img class="question-image" id="question-image" alt="Cell illustration" hidden>
-          <form class="typed-answer-form" id="typed-answer-form" hidden>
-            <label for="typed-answer">TYPE THE CELL NAME</label>
-            <div class="typed-answer-row">
-              <input id="typed-answer" type="text" maxlength="40" autocomplete="off" required>
-              <button class="play-button" type="submit">SUBMIT</button>
-            </div>
-          </form>
           <div class="quiz-options" id="timed-quiz-options"></div>
           <p class="quiz-feedback" id="timed-quiz-feedback" aria-live="polite"></p>
         </div>

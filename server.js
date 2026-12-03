@@ -20,17 +20,16 @@ const BOT_SPEED = 82;
 const BOT_RESPAWN_DELAY = 30_000;
 const COLORS = ["#efa982", "#96d484", "#c59bdd", "#e6bb77", "#7dd4c4", "#ed8fa1", "#96b9e8", "#c9d985"];
 const FOOD_COLORS = ["#f5d485", "#a9e49b", "#f2a88f", "#83d4c2", "#d9a8ed", "#ffd0a1"];
+const QUESTION_BANK = CELL_FACTS.flatMap(cell => [
+  { answer: cell, description: cell.description },
+  { answer: cell, description: cell.feature }
+]);
 const STATIC_FILES = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/cells.js", ["cells.js", "text/javascript; charset=utf-8"]],
-  ["/game.js", ["game.js", "text/javascript; charset=utf-8"]],
-  ["/images/cells/nerve.svg", ["images/cells/nerve.svg", "image/svg+xml"]],
-  ["/images/cells/sperm.svg", ["images/cells/sperm.svg", "image/svg+xml"]],
-  ["/images/cells/root-hair.svg", ["images/cells/root-hair.svg", "image/svg+xml"]],
-  ["/images/cells/red-blood.svg", ["images/cells/red-blood.svg", "image/svg+xml"]],
-  ["/images/cells/palisade.svg", ["images/cells/palisade.svg", "image/svg+xml"]]
+  ["/game.js", ["game.js", "text/javascript; charset=utf-8"]]
 ]);
 
 function random(min, max) {
@@ -114,7 +113,7 @@ const foods = Array.from({ length: FOOD_COUNT }, makeFood);
 const bots = Array.from({ length: BOT_COUNT }, (_, index) => makeBot(index));
 let nextPlayerId = 1;
 let nextQuestionId = 1;
-let questionDeck = shuffle(CELL_FACTS);
+let questionDeck = shuffle(QUESTION_BANK);
 let questionIndex = 0;
 let activeQuestion = null;
 let nextQuestionAt = Date.now() + QUIZ_INTERVAL;
@@ -132,9 +131,7 @@ function sendQuestion(socket, question) {
     type: "question",
     id: question.id,
     scope: question.scope,
-    mode: question.mode,
     description: question.description,
-    image: question.image,
     options: question.options,
     expiresAt: question.expiresAt,
     step: question.step,
@@ -185,21 +182,17 @@ function broadcast(message) {
   }
 }
 
-function makeQuestion(answer, now, options = {}) {
-  const mode = answer.image ? "image" : "choice";
-  const choices = mode === "choice"
-    ? shuffle([answer, ...shuffle(CELL_FACTS.filter(cell => cell.id !== answer.id)).slice(0, 3)])
-      .map(({ id, name }) => ({ id, name }))
-    : [];
+function makeQuestion(prompt, now, options = {}) {
+  const { answer } = prompt;
+  const choices = shuffle([
+    answer,
+    ...shuffle(CELL_FACTS.filter(cell => cell.id !== answer.id)).slice(0, 3)
+  ]).map(({ id, name }) => ({ id, name }));
   return {
     id: nextQuestionId++,
     answerId: answer.id,
     answerName: answer.name,
-    mode,
-    image: mode === "image" ? answer.image : null,
-    description: mode === "image"
-      ? "Look closely at the picture. Type the name of this specialised cell."
-      : answer.description,
+    description: prompt.description,
     options: choices,
     expiresAt: options.scope === "bot" ? null : now + QUIZ_DURATION,
     scope: options.scope || "round",
@@ -214,9 +207,7 @@ function publicQuestion(question) {
   return {
     id: question.id,
     scope: question.scope,
-    mode: question.mode,
     description: question.description,
-    image: question.image,
     options: question.options,
     expiresAt: question.expiresAt,
     step: question.step,
@@ -229,7 +220,7 @@ function publicQuestion(question) {
 
 function beginQuestion(now) {
   if (questionIndex >= questionDeck.length) {
-    questionDeck = shuffle(CELL_FACTS);
+    questionDeck = shuffle(QUESTION_BANK);
     questionIndex = 0;
   }
   activeQuestion = makeQuestion(questionDeck[questionIndex++], now);
@@ -238,21 +229,6 @@ function beginQuestion(now) {
     type: "question",
     ...publicQuestion(activeQuestion)
   });
-}
-
-function normalizeAnswer(value) {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function isCorrectAnswer(question, message) {
-  if (question.mode === "choice") return message.cellId === question.answerId;
-  if (typeof message.answer !== "string") return false;
-  const acceptedAnswers = [
-    question.answerId,
-    question.answerName,
-    question.answerName.replace(/\s+cells?$/i, "")
-  ].map(normalizeAnswer);
-  return acceptedAnswers.includes(normalizeAnswer(message.answer.trim()));
 }
 
 function releaseBotEncounter(player, now, eaten) {
@@ -275,11 +251,14 @@ function releaseBotEncounter(player, now, eaten) {
 
 function startBotEncounter(player, bot, now) {
   const encounterId = `encounter-${nextQuestionId++}`;
-  const answers = shuffle(CELL_FACTS).slice(0, 2);
+  const prompts = shuffle(CELL_FACTS).slice(0, 2).map(answer => ({
+    answer,
+    description: Math.random() < 0.5 ? answer.description : answer.feature
+  }));
   const encounter = {
     id: encounterId,
     botId: bot.id,
-    questions: answers.map((answer, index) => makeQuestion(answer, now, {
+    questions: prompts.map((prompt, index) => makeQuestion(prompt, now, {
       scope: "bot",
       step: index + 1,
       total: 2,
@@ -390,13 +369,11 @@ function handleMessage(socket, message) {
     const question = activeQuestion;
     if (!question || question.id !== message.questionId || question.expiresAt <= Date.now() ||
         question.answeredBy.has(player.id) || !player.alive) return;
-    if (question.mode === "choice" &&
-        (typeof message.cellId !== "string" ||
-         !question.options.some(option => option.id === message.cellId))) return;
-    if (question.mode === "image" && typeof message.answer !== "string") return;
+    if (typeof message.cellId !== "string" ||
+        !question.options.some(option => option.id === message.cellId)) return;
 
     question.answeredBy.add(player.id);
-    const correct = isCorrectAnswer(question, message);
+    const correct = message.cellId === question.answerId;
     if (correct) player.score += 50;
     else {
       player.score -= 20;
@@ -417,13 +394,11 @@ function handleMessage(socket, message) {
     const question = encounter?.questions[encounter.step];
     if (!player.alive || !question || message.encounterId !== encounter.id ||
         message.questionId !== question.id) return;
-    if (question.mode === "choice" &&
-        (typeof message.cellId !== "string" ||
-         !question.options.some(option => option.id === message.cellId))) return;
-    if (question.mode === "image" && typeof message.answer !== "string") return;
+    if (typeof message.cellId !== "string" ||
+        !question.options.some(option => option.id === message.cellId)) return;
 
     const now = Date.now();
-    const correct = isCorrectAnswer(question, message);
+    const correct = message.cellId === question.answerId;
     if (!correct) {
       player.score -= 30;
       player.mass = Math.max(0.5, player.mass * 0.75);

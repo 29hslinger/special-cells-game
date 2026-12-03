@@ -21,9 +21,6 @@
   const quizCountdown = document.getElementById("quiz-countdown");
   const botQuestionCount = document.getElementById("bot-question-count");
   const timedQuizDescription = document.getElementById("timed-quiz-description");
-  const questionImage = document.getElementById("question-image");
-  const typedAnswerForm = document.getElementById("typed-answer-form");
-  const typedAnswerInput = document.getElementById("typed-answer");
   const timedQuizOptions = document.getElementById("timed-quiz-options");
   const timedQuizFeedback = document.getElementById("timed-quiz-feedback");
   const quizDescription = document.getElementById("quiz-description");
@@ -286,8 +283,6 @@
         : `Bot challenge over — your cell shrank and you lost ${message.penalty} points.`;
       timedQuizFeedback.className = `quiz-feedback ${message.correct ? "correct" : "incorrect"}`;
       for (const option of timedQuizOptions.querySelectorAll(".quiz-option")) option.disabled = true;
-      typedAnswerInput.disabled = true;
-      typedAnswerForm.querySelector("button").disabled = true;
       window.setTimeout(() => {
         if (currentQuestionId === null) timedQuiz.hidden = true;
       }, 2800);
@@ -358,65 +353,43 @@
     timedQuizKicker.textContent = currentQuestionScope === "bot"
       ? "BOT CHALLENGE — ANSWER BOTH QUESTIONS"
       : "CELL CHECK — ANSWER BEFORE TIME RUNS OUT";
-    timedQuizTitle.textContent = question.mode === "image" ? "Name that cell" : "Which cell is it?";
+    timedQuizTitle.textContent = "Which cell is it?";
     botQuestionCount.hidden = currentQuestionScope !== "bot";
     if (currentQuestionScope === "bot") {
       botQuestionCount.textContent = `QUESTION ${question.step} OF ${question.total}`;
     }
     quizCountdown.hidden = !hasDeadline;
     timedQuizDescription.textContent = question.description;
-    timedQuizDescription.hidden = question.mode === "image";
-    questionImage.hidden = question.mode !== "image";
-    if (question.mode === "image") {
-      questionImage.src = question.image;
-      questionImage.alt = "Cell illustration to identify";
-    } else {
-      questionImage.removeAttribute("src");
-    }
+    timedQuizDescription.hidden = false;
     timedQuizFeedback.textContent = question.feedback || "";
     timedQuizFeedback.className = `quiz-feedback${question.feedback ? (question.feedbackCorrect ? " correct" : " incorrect") : ""}`;
-    typedAnswerForm.hidden = question.mode !== "image";
-    typedAnswerInput.value = "";
-    typedAnswerInput.disabled = false;
-    typedAnswerForm.querySelector("button").disabled = false;
     timedQuizOptions.replaceChildren();
-    timedQuizOptions.hidden = question.mode !== "choice";
+    timedQuizOptions.hidden = false;
     timedQuiz.hidden = false;
-    if (question.mode === "image") {
-      typedAnswerInput.focus();
-    }
     for (const cell of question.options || []) {
       const option = document.createElement("button");
       option.className = "quiz-option";
       option.type = "button";
       option.textContent = cell.name;
-      option.addEventListener("click", () => submitQuizAnswer({ cellId: cell.id }));
+      option.addEventListener("click", () => submitQuizAnswer(cell.id));
       timedQuizOptions.append(option);
     }
   }
 
-  function submitQuizAnswer(answer) {
+  function submitQuizAnswer(cellId) {
     if (!socket || socket.readyState !== WebSocket.OPEN || currentQuestionId === null) return;
     const type = currentQuestionScope === "bot" ? "bot-answer" : "quiz-answer";
     socket.send(JSON.stringify({
       type,
       questionId: currentQuestionId,
       ...(currentEncounterId ? { encounterId: currentEncounterId } : {}),
-      ...answer
+      cellId
     }));
     currentQuestionId = null;
     for (const button of timedQuizOptions.querySelectorAll(".quiz-option")) button.disabled = true;
-    typedAnswerInput.disabled = true;
-    typedAnswerForm.querySelector("button").disabled = true;
     timedQuizFeedback.textContent = "Answer submitted...";
     timedQuizFeedback.className = "quiz-feedback";
   }
-
-  typedAnswerForm.addEventListener("submit", event => {
-    event.preventDefault();
-    const answer = typedAnswerInput.value.trim();
-    if (answer) submitQuizAnswer({ answer });
-  });
 
   function leaveGame() {
     window.clearInterval(questionCountdownTimer);

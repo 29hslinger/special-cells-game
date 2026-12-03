@@ -244,15 +244,6 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
 .quiz-countdown { color: var(--mint); font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .12em; }
 .bot-question-count { margin-top: 6px; color: var(--mint); font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: .1em; }
 .timed-quiz-description { margin: 12px 0 20px; color: #edf5e9; font-size: 17px; line-height: 1.55; }
-.question-image { display: block; width: min(320px, 100%); max-height: 190px; object-fit: contain; margin: 14px auto 20px; border: 1px solid #d6ffe022; border-radius: 8px; }
-.typed-answer-form { display: grid; gap: 8px; margin: 0 0 14px; }
-.typed-answer-form label { color: #9ab2a6; font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: .1em; }
-.typed-answer-row { display: flex; gap: 8px; }
-.typed-answer-row input { min-width: 0; flex: 1; padding: 12px; border: 1px solid #deffe026; border-radius: 5px; background: #061b22; color: var(--ink); font: inherit; }
-.typed-answer-row input:focus { border-color: #b7e5988a; outline: 2px solid #b7e59830; }
-.typed-answer-row .play-button { width: auto; justify-content: center; padding: 12px 18px; }
-.typed-answer-row button:disabled { cursor: default; opacity: .65; }
-
 @media (max-width: 700px) {
   .game-shell { min-height: 620px; }
   .topbar, .bottom-bar { padding-right: 20px; padding-left: 20px; }
