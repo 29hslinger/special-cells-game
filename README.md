@@ -36,9 +36,13 @@ steps above for an online server.
 - Choose a name for your cell before joining a round.
 - Each multiplayer round lasts **5 minutes**. Collect glowing orbs for 10 points
   and growth; larger cells can eat smaller players.
-- Every 30 seconds, match the cell description to a cell name. A correct answer
-  earns 50 points; a wrong answer loses 20 points and makes your cell shrink a little.
+- Three bots roam the arena. Run into one to answer two cell questions: get both
+  right to eat it and earn 40 points. Each wrong answer shrinks your cell and
+  costs 30 points; eaten bots respawn after 30 seconds.
+- Every 20 seconds, answer a cell question. Some questions show a picture and
+  ask you to type the cell name. A correct answer earns 50 points; a wrong
+  answer loses 20 points and makes your cell shrink a little.
 - The leaderboard ranks the top 10 players by points, with mass as a tiebreaker.
-- Use **Leave Game** to return to the guide and practice quiz.
+- Use **Leave Game** to return to the start screen.
 
 The game also supports touch movement on mobile screens.

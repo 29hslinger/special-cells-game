@@ -16,8 +16,14 @@
   const connectionStatus = document.getElementById("connection-status");
   const leaveButton = document.getElementById("leave-game");
   const timedQuiz = document.getElementById("timed-quiz");
+  const timedQuizTitle = document.getElementById("timed-quiz-title");
+  const timedQuizKicker = document.getElementById("timed-quiz-kicker");
   const quizCountdown = document.getElementById("quiz-countdown");
+  const botQuestionCount = document.getElementById("bot-question-count");
   const timedQuizDescription = document.getElementById("timed-quiz-description");
+  const questionImage = document.getElementById("question-image");
+  const typedAnswerForm = document.getElementById("typed-answer-form");
+  const typedAnswerInput = document.getElementById("typed-answer");
   const timedQuizOptions = document.getElementById("timed-quiz-options");
   const timedQuizFeedback = document.getElementById("timed-quiz-feedback");
   const quizDescription = document.getElementById("quiz-description");
@@ -26,6 +32,7 @@
   const quizOptions = document.getElementById("match-options");
   const quizFeedback = document.getElementById("quiz-feedback");
   const quizNext = document.getElementById("quiz-next");
+  const playerNameInput = document.getElementById("player-name");
   const roundEnd = document.getElementById("round-end");
   const roundEndSummary = document.getElementById("round-end-summary");
   const finalLeaderboardList = document.getElementById("final-leaderboard-list");
@@ -40,12 +47,15 @@
   let myId = null;
   let players = new Map();
   let foods = [];
+  let bots = [];
   let pointer = { x: 0, y: 0, active: false };
   let keys = new Set();
   let gameActive = false;
   let intentionalDisconnect = false;
   let roundEndsAt = 0;
   let currentQuestionId = null;
+  let currentQuestionScope = "round";
+  let currentEncounterId = null;
   let questionCountdownTimer = 0;
   let quizQuestions = [];
   let quizIndex = 0;
@@ -165,6 +175,13 @@
 
   function connectToGame() {
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
+    const playerName = playerNameInput.value.trim();
+    if (!playerName) {
+      playerNameInput.setCustomValidity("Enter a name for your cell.");
+      playerNameInput.reportValidity();
+      return;
+    }
+    playerNameInput.setCustomValidity("");
     if (!window.location.host) {
       connectionStatus.textContent = "START THE GAME SERVER TO PLAY";
       return;
@@ -177,7 +194,7 @@
 
     connection.addEventListener("open", () => {
       connectionStatus.textContent = "JOINING MULTIPLAYER...";
-      connection.send(JSON.stringify({ type: "join" }));
+      connection.send(JSON.stringify({ type: "join", name: playerName }));
     });
     connection.addEventListener("message", event => {
       let message;
@@ -227,9 +244,11 @@
     if (message.type === "state") {
       players = new Map(message.players.map(player => [player.id, player]));
       foods = message.foods;
+      bots = message.bots || [];
       return;
     }
     if (message.type === "question") {
+      if (message.scope !== "bot" && currentQuestionScope === "bot") return;
       showTimedQuestion(message);
       return;
     }
@@ -251,7 +270,40 @@
       }, 2400);
       return;
     }
+    if (message.type === "bot-result") {
+      window.clearInterval(questionCountdownTimer);
+      questionCountdownTimer = 0;
+      currentQuestionId = null;
+      currentEncounterId = null;
+      currentQuestionScope = "round";
+      const me = players.get(myId);
+      if (me) {
+        me.mass = message.mass;
+        me.score = message.score;
+      }
+      timedQuizFeedback.textContent = message.correct
+        ? "Both answers correct! You ate the bot and earned 40 points."
+        : `Bot challenge over — your cell shrank and you lost ${message.penalty} points.`;
+      timedQuizFeedback.className = `quiz-feedback ${message.correct ? "correct" : "incorrect"}`;
+      for (const option of timedQuizOptions.querySelectorAll(".quiz-option")) option.disabled = true;
+      typedAnswerInput.disabled = true;
+      typedAnswerForm.querySelector("button").disabled = true;
+      window.setTimeout(() => {
+        if (currentQuestionId === null) timedQuiz.hidden = true;
+      }, 2800);
+      return;
+    }
+    if (message.type === "bot-cancelled") {
+      window.clearInterval(questionCountdownTimer);
+      questionCountdownTimer = 0;
+      currentQuestionId = null;
+      currentEncounterId = null;
+      currentQuestionScope = "round";
+      timedQuiz.hidden = true;
+      return;
+    }
     if (message.type === "quiz-ended") {
+      if (currentQuestionScope === "bot") return;
       window.clearInterval(questionCountdownTimer);
       questionCountdownTimer = 0;
       currentQuestionId = null;
@@ -286,36 +338,85 @@
   function showTimedQuestion(question) {
     window.clearInterval(questionCountdownTimer);
     currentQuestionId = question.id;
-    const updateCountdown = () => {
-      const secondsLeft = Math.max(0, Math.ceil((question.expiresAt - Date.now()) / 1000));
-      quizCountdown.textContent = `TIME LEFT: ${secondsLeft}s`;
-      if (secondsLeft === 0) {
-        window.clearInterval(questionCountdownTimer);
-        questionCountdownTimer = 0;
-      }
-    };
-    updateCountdown();
-    questionCountdownTimer = window.setInterval(updateCountdown, 250);
+    currentQuestionScope = question.scope || "round";
+    currentEncounterId = question.encounterId || null;
+    const hasDeadline = Number.isFinite(question.expiresAt);
+    if (hasDeadline) {
+      const updateCountdown = () => {
+        const secondsLeft = Math.max(0, Math.ceil((question.expiresAt - Date.now()) / 1000));
+        quizCountdown.textContent = `TIME LEFT: ${secondsLeft}s`;
+        if (secondsLeft === 0) {
+          window.clearInterval(questionCountdownTimer);
+          questionCountdownTimer = 0;
+        }
+      };
+      updateCountdown();
+      questionCountdownTimer = window.setInterval(updateCountdown, 250);
+    } else {
+      quizCountdown.textContent = "";
+    }
+    timedQuizKicker.textContent = currentQuestionScope === "bot"
+      ? "BOT CHALLENGE — ANSWER BOTH QUESTIONS"
+      : "CELL CHECK — ANSWER BEFORE TIME RUNS OUT";
+    timedQuizTitle.textContent = question.mode === "image" ? "Name that cell" : "Which cell is it?";
+    botQuestionCount.hidden = currentQuestionScope !== "bot";
+    if (currentQuestionScope === "bot") {
+      botQuestionCount.textContent = `QUESTION ${question.step} OF ${question.total}`;
+    }
+    quizCountdown.hidden = !hasDeadline;
     timedQuizDescription.textContent = question.description;
-    timedQuizFeedback.textContent = "";
-    timedQuizFeedback.className = "quiz-feedback";
+    timedQuizDescription.hidden = question.mode === "image";
+    questionImage.hidden = question.mode !== "image";
+    if (question.mode === "image") {
+      questionImage.src = question.image;
+      questionImage.alt = "Cell illustration to identify";
+    } else {
+      questionImage.removeAttribute("src");
+    }
+    timedQuizFeedback.textContent = question.feedback || "";
+    timedQuizFeedback.className = `quiz-feedback${question.feedback ? (question.feedbackCorrect ? " correct" : " incorrect") : ""}`;
+    typedAnswerForm.hidden = question.mode !== "image";
+    typedAnswerInput.value = "";
+    typedAnswerInput.disabled = false;
+    typedAnswerForm.querySelector("button").disabled = false;
     timedQuizOptions.replaceChildren();
+    timedQuizOptions.hidden = question.mode !== "choice";
     timedQuiz.hidden = false;
-    for (const cell of question.options) {
+    if (question.mode === "image") {
+      typedAnswerInput.focus();
+    }
+    for (const cell of question.options || []) {
       const option = document.createElement("button");
       option.className = "quiz-option";
       option.type = "button";
       option.textContent = cell.name;
-      option.addEventListener("click", () => {
-        if (!socket || socket.readyState !== WebSocket.OPEN || currentQuestionId !== question.id) return;
-        socket.send(JSON.stringify({ type: "quiz-answer", questionId: question.id, cellId: cell.id }));
-        currentQuestionId = null;
-        for (const button of timedQuizOptions.querySelectorAll(".quiz-option")) button.disabled = true;
-        timedQuizFeedback.textContent = "Answer submitted...";
-      });
+      option.addEventListener("click", () => submitQuizAnswer({ cellId: cell.id }));
       timedQuizOptions.append(option);
     }
   }
+
+  function submitQuizAnswer(answer) {
+    if (!socket || socket.readyState !== WebSocket.OPEN || currentQuestionId === null) return;
+    const type = currentQuestionScope === "bot" ? "bot-answer" : "quiz-answer";
+    socket.send(JSON.stringify({
+      type,
+      questionId: currentQuestionId,
+      ...(currentEncounterId ? { encounterId: currentEncounterId } : {}),
+      ...answer
+    }));
+    currentQuestionId = null;
+    for (const button of timedQuizOptions.querySelectorAll(".quiz-option")) button.disabled = true;
+    typedAnswerInput.disabled = true;
+    typedAnswerForm.querySelector("button").disabled = true;
+    timedQuizFeedback.textContent = "Answer submitted...";
+    timedQuizFeedback.className = "quiz-feedback";
+  }
+
+  typedAnswerForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const answer = typedAnswerInput.value.trim();
+    if (answer) submitQuizAnswer({ answer });
+  });
 
   function leaveGame() {
     window.clearInterval(questionCountdownTimer);
@@ -497,6 +598,10 @@
         radius: radiusFor(player.mass)
       }))
       .sort((a, b) => a.radius - b.radius);
+    for (const bot of bots) {
+      if (!bot.active || bot.x < left || bot.x > right || bot.y < top || bot.y > bottom) continue;
+      drawCell(bot, bot.x - cameraX + width / 2, bot.y - cameraY + height / 2, bot.radius);
+    }
     for (const entry of visiblePlayers) drawCell(entry.player, entry.x, entry.y, entry.radius, entry.player.id === myId);
     ctx.restore();
   }
@@ -561,6 +666,7 @@
   });
   leaveButton.addEventListener("click", leaveGame);
   document.getElementById("play-again").addEventListener("click", playAgain);
+  playerNameInput.addEventListener("input", () => playerNameInput.setCustomValidity(""));
   window.addEventListener("resize", resize);
   window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
