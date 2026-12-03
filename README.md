@@ -4,7 +4,22 @@ A multiplayer browser game for learning about 11 specialised cells. Collect
 orbs to grow, answer timed cell questions, and eat smaller players. You can also
 explore the cell field guide or practice matching descriptions.
 
-## Play
+## Play in a browser
+
+The game is designed to run in a web browser. To make it available online,
+deploy this repository as a web service with WebSocket support:
+
+1. Sign in to [Render](https://render.com/) and choose **New → Blueprint**.
+2. Connect this GitHub repository and deploy the `render.yaml` blueprint.
+3. Open the public URL Render gives you and share it with players.
+
+Players only need that URL; they do not need to install anything. The web
+service hosts both the game and its multiplayer server. Pushing changes to the
+connected GitHub branch updates the deployed game.
+
+## Run locally
+
+These steps are only needed for development or running your own server:
 
 Install the dependency and start the game server:
 
@@ -13,9 +28,9 @@ npm install
 npm start
 ```
 
-Open `http://localhost:3000` in multiple browser tabs or devices connected to
-the same hosted server to join the same arena. The server must be reachable by
-all players; deploy it with WebSocket support for online play.
+Open `http://localhost:3000` in a browser. To play multiplayer with other
+people, the server must be reachable by all players; use the browser deployment
+steps above for an online server.
 
 - Move with **WASD**, the **arrow keys**, or by pointing with the mouse.
 - Choose a name for your cell before joining a round.

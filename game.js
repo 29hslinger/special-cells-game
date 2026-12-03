@@ -26,7 +26,6 @@
   const quizOptions = document.getElementById("match-options");
   const quizFeedback = document.getElementById("quiz-feedback");
   const quizNext = document.getElementById("quiz-next");
-  const playerNameInput = document.getElementById("player-name");
   const roundEnd = document.getElementById("round-end");
   const roundEndSummary = document.getElementById("round-end-summary");
   const finalLeaderboardList = document.getElementById("final-leaderboard-list");
@@ -46,7 +45,6 @@
   let gameActive = false;
   let intentionalDisconnect = false;
   let roundEndsAt = 0;
-  let playerName = "";
   let currentQuestionId = null;
   let questionCountdownTimer = 0;
   let quizQuestions = [];
@@ -167,13 +165,6 @@
 
   function connectToGame() {
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
-    playerName = playerNameInput.value.trim();
-    if (!playerName) {
-      playerNameInput.setCustomValidity("Enter a name for your cell.");
-      playerNameInput.reportValidity();
-      return;
-    }
-    playerNameInput.setCustomValidity("");
     if (!window.location.host) {
       connectionStatus.textContent = "START THE GAME SERVER TO PLAY";
       return;
@@ -186,7 +177,7 @@
 
     connection.addEventListener("open", () => {
       connectionStatus.textContent = "JOINING MULTIPLAYER...";
-      connection.send(JSON.stringify({ type: "join", name: playerName }));
+      connection.send(JSON.stringify({ type: "join" }));
     });
     connection.addEventListener("message", event => {
       let message;
@@ -558,15 +549,6 @@
     frameId = requestAnimationFrame(frame);
   }
 
-  document.getElementById("learn-mode").addEventListener("click", () => {
-    welcome.hidden = true;
-    learnScreen.hidden = false;
-  });
-  document.getElementById("match-mode").addEventListener("click", () => {
-    welcome.hidden = true;
-    quizScreen.hidden = false;
-    startPracticeQuiz();
-  });
   document.getElementById("multiplayer-mode").addEventListener("click", connectToGame);
   document.querySelectorAll("[data-home]").forEach(button => button.addEventListener("click", showHome));
   quizNext.addEventListener("click", () => {
@@ -579,7 +561,6 @@
   });
   leaveButton.addEventListener("click", leaveGame);
   document.getElementById("play-again").addEventListener("click", playAgain);
-  playerNameInput.addEventListener("input", () => playerNameInput.setCustomValidity(""));
   window.addEventListener("resize", resize);
   window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();

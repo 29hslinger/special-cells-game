@@ -45,32 +45,9 @@
 
       <section class="welcome-screen" id="welcome-screen">
         <div class="welcome-content">
-          <div class="eyebrow"><span></span> THE SPECIAL CELLS EXPLORER</div>
-          <h1>One tiny cell.<br><em>A big world.</em></h1>
-          <p class="welcome-copy">Grow by collecting glowing orbs, answer cell questions, and see if you can outgrow the other players.</p>
-          <label class="player-name-label" for="player-name">NAME YOUR CELL</label>
-          <input class="player-name-input" id="player-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Cell Explorer" required>
-          <div class="choice-label">PICK A WAY TO EXPLORE</div>
-          <div class="cell-choices mode-choices">
-            <button class="cell-choice" id="learn-mode" type="button">
-              <span class="mode-icon" aria-hidden="true">◎</span>
-              <span class="choice-copy"><strong>Learn about cells</strong><small>Explore a guide to 11 specialised cells</small></span>
-              <span class="choice-arrow" aria-hidden="true">↗</span>
-            </button>
-            <button class="cell-choice" id="match-mode" type="button">
-              <span class="mode-icon" aria-hidden="true">↔</span>
-              <span class="choice-copy"><strong>Practice matching</strong><small>Match all 11 cells to their descriptions</small></span>
-              <span class="choice-arrow" aria-hidden="true">↗</span>
-            </button>
-            <button class="cell-choice" id="multiplayer-mode" type="button">
-              <span class="mode-icon" aria-hidden="true">✳</span>
-              <span class="choice-copy"><strong>Play multiplayer</strong><small>Eat orbs, answer quizzes, and eat smaller cells</small></span>
-              <span class="choice-arrow" aria-hidden="true">↗</span>
-            </button>
-          </div>
-          <div class="controls-hint"><span class="key-hint">W</span><span class="key-hint">A</span><span class="key-hint">S</span><span class="key-hint">D</span> to move <span class="hint-divider">·</span> or point with your mouse</div>
+          <h1>Special Cells</h1>
+          <button class="play-button start-play" id="multiplayer-mode" type="button">PLAY</button>
         </div>
-        <div class="welcome-decoration" aria-hidden="true"><span></span><i></i><b></b></div>
       </section>
 
       <section class="activity-screen" id="learn-screen" hidden aria-labelledby="learn-title">
