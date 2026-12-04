@@ -89,6 +89,16 @@ button { font: inherit; }
 .welcome-content .player-name-label { text-align: left; }
 .welcome-content .player-name-input { margin-bottom: 14px; text-align: left; }
 .start-play { width: min(220px, 70vw); justify-content: center; padding: 17px 24px; font-size: 13px; }
+.starter-picker { margin: 0 0 15px; padding: 0; border: 0; text-align: left; }
+.starter-picker legend { color: #95aea2; font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: .13em; }
+.starter-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.starter-choice { display: flex; min-height: 78px; align-items: flex-start; padding: 10px 8px; border: 1px solid #deffe01b; border-radius: 6px; background: #d7ffe009; cursor: pointer; }
+.starter-choice:has(input:checked) { border-color: #b7e598a8; background: #b7e59816; }
+.starter-choice:focus-within { outline: 2px solid #b7e59855; outline-offset: 2px; }
+.starter-choice input { flex: 0 0 auto; margin: 3px 6px 0 0; accent-color: var(--mint); }
+.starter-choice span { display: grid; gap: 5px; }
+.starter-choice strong { font-size: 11px; font-weight: 600; line-height: 1.35; }
+.starter-choice small { color: #a5b8af; font-size: 9px; line-height: 1.4; }
 .start-rules { margin: 27px auto 0; padding: 16px 19px; border: 1px solid #d6ffe01b; border-radius: 7px; background: #d7ffe009; text-align: left; }
 .start-rules h2 { margin: 0 0 10px; color: var(--mint); font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: .13em; }
 .start-rules ul { display: grid; gap: 7px; margin: 0; padding-left: 18px; color: #c1d1c8; font-size: 11px; line-height: 1.55; }
@@ -173,12 +183,21 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
 .hud-card { min-width: 165px; padding: 14px 16px; border: 1px solid #d6ffe019; border-radius: 6px; background: #061b22b8; backdrop-filter: blur(8px); }
 .hud-label { color: #9ab2a6; font-size: 9px; }
 .growth-line { display: flex; align-items: baseline; gap: 7px; margin-top: 7px; }
+.current-cell-label { display: block; max-width: 190px; margin-top: 5px; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.mass-label { display: block; margin-top: 8px; }
 .growth-icon { color: var(--mint); font-size: 19px; }
 .growth-value { font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
 .growth-unit { color: #9ab2a6; font-family: "DM Mono", monospace; font-size: 9px; }
 .progress-track { height: 3px; margin: 9px 0 6px; overflow: hidden; border-radius: 4px; background: #ffffff19; }
 .progress-track span { display: block; width: 0; height: 100%; background: var(--mint); transition: width .2s; }
 .progress-caption { color: #859e92; font-size: 8px; }
+.ability-control { display: grid; gap: 5px; margin-top: 9px; pointer-events: auto; }
+.ability-button { display: flex; width: 100%; min-height: 31px; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid #b7e59855; border-radius: 4px; background: #b7e59818; color: var(--ink); font-size: 10px; text-align: left; cursor: pointer; }
+.ability-button:hover:not(:disabled), .ability-button:focus-visible:not(:disabled) { border-color: var(--mint); background: #b7e5982b; outline: none; }
+.ability-button:disabled { cursor: default; opacity: .6; }
+.ability-button kbd { min-width: 20px; padding: 2px 4px; border: 1px solid #d6ffe035; border-radius: 3px; color: var(--mint); font-family: "DM Mono", monospace; font-size: 9px; text-align: center; }
+.ability-status { color: #a9c1b4; font-family: "DM Mono", monospace; font-size: 8px; line-height: 1.4; overflow-wrap: anywhere; }
+.ability-description { color: #c3d2c8; font-size: 9px; line-height: 1.4; }
 .score-card { text-align: center; }
 .score-card strong { display: block; margin-top: 4px; font-size: 24px; letter-spacing: .03em; }
 .score-subtitle { display: block; margin-top: 4px; color: #98ada2; font-size: 10px; }
@@ -189,7 +208,7 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
 .leaderboard li { gap: 8px; }
 .leaderboard li span:last-child { white-space: nowrap; }
 .world-label { position: absolute; z-index: 1; bottom: 75px; left: 50%; transform: translateX(-50%); color: #d5e4d7a8; font-family: "DM Mono", monospace; font-size: 9px; letter-spacing: .14em; }
-.world-label span { display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 0; border-radius: 50%; background: #a4da8c; }
+.world-label .world-marker { display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 0; border-radius: 50%; background: #a4da8c; }
 
 .bottom-bar { bottom: 0; height: 53px; border-top: 1px solid #d6ffe00d; color: #82988e; font-size: 8px; }
 .footer-center { color: #789087; }
@@ -242,8 +261,17 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
 .timed-quiz-card h2 { margin: 15px 0 10px; font-size: clamp(32px, 4vw, 43px); }
 .eyebrow > .quiz-kicker { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; }
 .quiz-countdown { color: var(--mint); font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .12em; }
-.bot-question-count { margin-top: 6px; color: var(--mint); font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: .1em; }
 .timed-quiz-description { margin: 12px 0 20px; color: #edf5e9; font-size: 17px; line-height: 1.55; }
+.differentiation-screen { position: absolute; z-index: 4; inset: 78px 0 53px; display: grid; place-items: start center; overflow-y: auto; padding: 34px 20px 24px; background: #041319c9; backdrop-filter: blur(5px); }
+.differentiation-card { width: min(700px, 100%); padding: clamp(20px, 4vw, 32px); border: 1px solid #d6ffe035; border-radius: 8px; background: #0a2429f5; box-shadow: 0 20px 70px #0006; }
+.differentiation-card h2 { margin: 15px 0 10px; font-size: clamp(32px, 4vw, 43px); }
+.differentiation-card > p { margin: 0 0 18px; color: #b5c5bd; font-size: 13px; line-height: 1.6; }
+.differentiation-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.differentiation-choice { display: grid; min-height: 75px; gap: 6px; padding: 12px; border: 1px solid #deffe026; border-radius: 5px; background: #d7ffe009; color: var(--ink); text-align: left; cursor: pointer; }
+.differentiation-choice:hover:not(:disabled), .differentiation-choice:focus-visible:not(:disabled) { border-color: #b7e5988a; background: #d7ffe018; outline: none; }
+.differentiation-choice strong { font-size: 12px; font-weight: 600; }
+.differentiation-choice small { color: #aebfb5; font-size: 11px; line-height: 1.45; }
+.differentiation-choice:disabled { cursor: default; opacity: .7; }
 @media (max-width: 700px) {
   .game-shell { min-height: 620px; }
   .topbar, .bottom-bar { padding-right: 20px; padding-left: 20px; }
@@ -251,10 +279,17 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
   .welcome-content { width: min(430px, calc(100vw - 42px)); margin: auto; }
   .welcome-content h1 { font-size: clamp(51px, 14vw, 68px); }
   .welcome-copy { max-width: 345px; font-size: 13px; }
+  .starter-choices { grid-template-columns: 1fr; }
+  .starter-choice { min-height: 58px; align-items: center; padding: 8px 11px; }
+  .starter-choice strong { font-size: 12px; }
+  .starter-choice small { font-size: 10px; }
   .welcome-decoration { right: -40px; bottom: 14%; opacity: .42; }
   .hud { top: 87px; left: 14px; right: 14px; gap: 8px; }
   .hud-card { min-width: 0; padding: 10px; }
   .growth-card { width: 125px; }
+  .ability-button { min-height: 28px; padding: 5px 6px; font-size: 9px; }
+  .ability-description { font-size: 8px; }
+  .current-cell-label { font-size: 11px; }
   .score-card { flex: 1; }
   .leaderboard { position: absolute; top: 91px; right: 0; display: block; width: min(185px, 51vw); max-height: 36vh; overflow-y: auto; padding: 9px; background: #061b22e8; }
   .leaderboard ol { gap: 5px; }
@@ -269,6 +304,7 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
   .cell-card h3 { font-size: 13px; }
   .cell-card p { font-size: 11px; }
   .timed-quiz { inset: 70px 0 53px; padding-top: 105px; }
+  .differentiation-screen { inset: 70px 0 53px; padding-top: 28px; }
 }
 
 @media (max-height: 700px) and (min-width: 701px) {
@@ -277,7 +313,7 @@ h1 em, h2 em { color: var(--mint); font-family: "Playfair Display", serif; font-
 }
 
 @media (max-width: 420px) {
-  .cell-library, .quiz-options { grid-template-columns: 1fr; }
+  .cell-library, .quiz-options, .differentiation-options { grid-template-columns: 1fr; }
   .cell-card { padding: 11px 13px; }
   .quiz-description { min-height: 115px; }
 }

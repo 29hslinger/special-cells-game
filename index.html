@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#061c24">
-    <title>Special Cells — Multiplayer Arena</title>
+    <title>Special Cells — Cell Differentiation</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -21,7 +21,9 @@
 
       <section class="hud" id="hud" hidden aria-live="polite">
         <div class="hud-card growth-card">
-          <span class="hud-label">CELL GROWTH</span>
+          <span class="hud-label">YOUR CELL</span>
+          <strong class="current-cell-label" id="current-cell">Embryonic Stem Cell</strong>
+          <span class="hud-label mass-label">CELL MASS</span>
           <div class="growth-line">
             <span class="growth-icon" id="growth-icon">✳</span>
             <span class="growth-value" id="growth-value">1</span>
@@ -29,6 +31,13 @@
           </div>
           <div class="progress-track"><span id="growth-progress"></span></div>
           <span class="progress-caption" id="growth-caption">GROW TO THRIVE</span>
+          <div class="ability-control">
+            <button class="ability-button" id="ability-button" type="button" hidden>
+              <span id="ability-button-label">USE ABILITY</span><kbd>E</kbd>
+            </button>
+            <span class="ability-status" id="ability-status">NO SPECIALIST ABILITY</span>
+            <span class="ability-description" id="ability-description">Specialize to unlock an ability.</span>
+          </div>
         </div>
         <div class="hud-card score-card">
           <span class="hud-label">ROUND TIME</span>
@@ -41,24 +50,46 @@
         </div>
       </section>
 
-      <div class="world-label" id="world-label" hidden><span></span> THE MICROSCOPIC WORLD</div>
+      <div class="world-label" id="world-label" hidden><span class="world-marker"></span><span id="world-label-text">THE MICROSCOPIC WORLD</span></div>
 
       <section class="welcome-screen" id="welcome-screen">
         <div class="welcome-content">
           <h1>Special Cells</h1>
           <label class="player-name-label" for="player-name">NAME YOUR CELL</label>
           <input class="player-name-input" id="player-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Cell Explorer" required>
-          <button class="play-button start-play" id="multiplayer-mode" type="button">PLAY</button>
           <section class="start-rules" aria-labelledby="rules-title">
             <h2 id="rules-title">HOW TO PLAY</h2>
             <ul>
-              <li>Collect glowing orbs to grow and earn 10 points.</li>
+              <li>Start as a stem cell. Collect orbs for 10 points each.</li>
+              <li>At 100 points, choose one cell your starter can become.</li>
+              <li>Meristem cells grow in a green plant map; Embryonic and Somatic cells share a red-pink tissue map.</li>
+              <li>Every specialized cell has its own ability. Active abilities use E or the on-screen button.</li>
+              <li>Animal-map bots attack every 2 seconds. Only White Blood Cells can answer two questions to eat them.</li>
+              <li>Red Blood Cells carry oxygen bubbles to the marked delivery zones for 40 points.</li>
+              <li>Palisade cells collect 3 light orbs for Photosynthesis; Root Hair cells collect water orbs.</li>
+              <li>Sperm and Egg cells gain 40 points together when they touch.</li>
               <li>Move with WASD, arrow keys, or your pointer.</li>
-              <li>Answer a cell description question every 20 seconds by choosing the correct cell.</li>
-              <li>Run into a bot to answer 2 questions. Get both right to eat it and earn 40 points.</li>
-              <li>Any wrong bot answer shrinks your cell and costs 30 points. Eaten bots return after 30 seconds.</li>
+              <li>A cell question appears every 30 seconds; answer within 10 seconds.</li>
             </ul>
           </section>
+          <fieldset class="starter-picker">
+            <legend>CHOOSE YOUR STARTER CELL</legend>
+            <div class="starter-choices">
+              <label class="starter-choice">
+                <input type="radio" name="starter-cell" value="embryonic-stem" required>
+                <span><strong>Embryonic Stem Cell</strong><small>Can become many body cell types</small></span>
+              </label>
+              <label class="starter-choice">
+                <input type="radio" name="starter-cell" value="somatic-stem" required>
+                <span><strong>Somatic Stem Cell</strong><small>Repairs and maintains body tissues</small></span>
+              </label>
+              <label class="starter-choice">
+                <input type="radio" name="starter-cell" value="meristem" required>
+                <span><strong>Meristem Cell</strong><small>Can become specialized plant cells</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <button class="play-button start-play" id="multiplayer-mode" type="button">PLAY</button>
         </div>
       </section>
 
@@ -67,7 +98,7 @@
           <button class="back-button" type="button" data-home>← BACK TO HOME</button>
           <div class="eyebrow"><span></span> CELL FIELD GUIDE</div>
           <h2 id="learn-title">Meet the <em>specialists.</em></h2>
-          <p class="activity-intro">Every specialised cell has features that help it do its particular job. Explore all 11 below.</p>
+          <p class="activity-intro">Every specialised cell has features that help it do its particular job. Explore all 12 below.</p>
           <div class="cell-library" id="cell-library"></div>
         </div>
       </section>
@@ -92,10 +123,18 @@
           <div class="eyebrow"><span></span> <span class="quiz-kicker" id="timed-quiz-kicker">CELL CHECK — ANSWER BEFORE TIME RUNS OUT</span></div>
           <h2 id="timed-quiz-title">Which cell is it?</h2>
           <div class="quiz-countdown" id="quiz-countdown" aria-live="off"></div>
-          <div class="bot-question-count" id="bot-question-count" hidden></div>
           <p class="timed-quiz-description" id="timed-quiz-description"></p>
           <div class="quiz-options" id="timed-quiz-options"></div>
           <p class="quiz-feedback" id="timed-quiz-feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="differentiation-screen" id="differentiation-screen" hidden aria-labelledby="differentiation-title">
+        <div class="differentiation-card">
+          <div class="eyebrow"><span></span> DIFFERENTIATION AVAILABLE</div>
+          <h2 id="differentiation-title">Choose your <em>specialization.</em></h2>
+          <p id="differentiation-intro"></p>
+          <div class="differentiation-options" id="differentiation-options"></div>
         </div>
       </section>
 
