@@ -72,11 +72,12 @@ const TICK_RATE = 1000 / 30;
 const BROADCAST_RATE = 1000 / 20;
 const ROUND_DURATION = 5 * 60 * 1000;
 const DIFFERENTIATION_THRESHOLD = 100;
-const QUIZ_INTERVAL = 30_000;
 const QUIZ_DURATION = 10_000;
 const BOT_ATTACK_INTERVAL = 2_000;
 const OXYGEN_RESPAWN_DELAY = 30_000;
 const PLANT_ORB_RESPAWN_DELAY = 20_000;
+const SPECIAL_ORB_RESPAWN_DELAY = 1_000;
+const SPECIAL_ORBS_PER_MAP = 15;
 const OXYGEN_SCORE = 40;
 const SPERM_EGG_SCORE = 40;
 const QUESTION_BANK = CELL_FACTS.flatMap(cell => [
@@ -195,6 +196,16 @@ const plantOrbs = [
     ...randomPosition("plant", 8)
   }))
 ];
+let specialOrbCounter = 0;
+const specialOrbs = Object.keys(MAPS).flatMap(mapId =>
+  Array.from({ length: SPECIAL_ORBS_PER_MAP }, () => ({
+    id: `question-${++specialOrbCounter}`,
+    mapId,
+    active: true,
+    respawnAt: 0,
+    ...randomPosition(mapId, 10)
+  }))
+);
 const bots = Array.from({ length: 2 }, (_, index) => ({
   id: `bot-${index + 1}`,
   mapId: "animal",
@@ -209,8 +220,7 @@ let nextPlayerId = 1;
 let nextQuestionId = 1;
 let questionDeck = shuffle(QUESTION_BANK);
 let questionIndex = 0;
-let activeQuestion = null;
-let nextQuestionAt = Date.now() + QUIZ_INTERVAL;
+const activeQuestions = new Map();
 let roundEndsAt = 0;
 let roundEnded = false;
 let previousTick = Date.now();
@@ -218,16 +228,6 @@ let nextBroadcastAt = previousTick;
 
 function send(socket, message) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-}
-
-function sendQuestion(socket, question) {
-  send(socket, {
-    type: "question",
-    id: question.id,
-    description: question.description,
-    options: question.options,
-    expiresAt: question.expiresAt
-  });
 }
 
 function sendBotQuestion(player, encounter) {
@@ -286,7 +286,8 @@ function snapshot(mapId) {
     bots: mapId === "animal" ? bots.filter(bot => bot.active).map(({ id, x, y, radius }) => ({ id, x, y, radius })) : [],
     oxygenBubbles: mapId === "animal" ? oxygenBubbles.filter(bubble => bubble.active).map(({ id, x, y }) => ({ id, x, y })) : [],
     oxygenZones: mapId === "animal" ? OXYGEN_ZONES : [],
-    plantOrbs: mapId === "plant" ? plantOrbs.filter(orb => orb.active).map(({ id, kind, x, y }) => ({ id, kind, x, y })) : []
+    plantOrbs: mapId === "plant" ? plantOrbs.filter(orb => orb.active).map(({ id, kind, x, y }) => ({ id, kind, x, y })) : [],
+    specialOrbs: specialOrbs.filter(orb => orb.mapId === mapId && orb.active).map(({ id, x, y }) => ({ id, x, y }))
   };
 }
 
@@ -326,8 +327,7 @@ function makeQuestion(prompt, now) {
     answerName: answer.name,
     description: prompt.description,
     options: choices,
-    expiresAt: now + QUIZ_DURATION,
-    answeredBy: new Set()
+    expiresAt: now + QUIZ_DURATION
   };
 }
 
@@ -340,17 +340,14 @@ function publicQuestion(question) {
   };
 }
 
-function beginQuestion(now) {
+function beginQuestion(player, now) {
   if (questionIndex >= questionDeck.length) {
     questionDeck = shuffle(QUESTION_BANK);
     questionIndex = 0;
   }
-  activeQuestion = makeQuestion(questionDeck[questionIndex++], now);
-  activeQuestion.answeredBy = new Set();
-  broadcast({
-    type: "question",
-    ...publicQuestion(activeQuestion)
-  });
+  const question = makeQuestion(questionDeck[questionIndex++], now);
+  activeQuestions.set(player.id, question);
+  send(player.socket, { type: "question", ...publicQuestion(question) });
 }
 
 function spawn(player) {
@@ -376,13 +373,12 @@ function handleMessage(socket, message) {
         previousPlayer.socket.close(1000, "A new round has started");
       }
       players.clear();
-      activeQuestion = null;
+      activeQuestions.clear();
       roundEnded = false;
       roundEndsAt = 0;
     }
     if (!roundEndsAt) {
       roundEndsAt = Date.now() + ROUND_DURATION;
-      nextQuestionAt = Date.now() + QUIZ_INTERVAL;
     }
     const id = `cell-${nextPlayerId++}`;
     const mapId = message.starterCellId === "meristem" ? "plant" : "animal";
@@ -423,7 +419,6 @@ function handleMessage(socket, message) {
       map: { id: map.id, name: map.name, theme: map.theme, obstacles: map.obstacles },
       roundEndsAt
     });
-    if (activeQuestion && activeQuestion.expiresAt > Date.now()) sendQuestion(socket, activeQuestion);
     broadcastSnapshots();
     return;
   }
@@ -533,13 +528,12 @@ function handleMessage(socket, message) {
   }
 
   if (message.type === "quiz-answer") {
-    const question = activeQuestion;
-    if (!question || question.id !== message.questionId || question.expiresAt <= Date.now() ||
-        question.answeredBy.has(player.id) || !player.alive) return;
+    const question = activeQuestions.get(player.id);
+    if (!question || question.id !== message.questionId || question.expiresAt <= Date.now() || !player.alive) return;
     if (typeof message.cellId !== "string" ||
         !question.options.some(option => option.id === message.cellId)) return;
 
-    question.answeredBy.add(player.id);
+    activeQuestions.delete(player.id);
     const correct = message.cellId === question.answerId;
     if (correct) player.score += 50;
     else {
@@ -580,6 +574,7 @@ webSockets.on("connection", socket => {
     for (const [id, player] of players) {
       if (player.socket === socket) {
         players.delete(id);
+        activeQuestions.delete(id);
         broadcastSnapshots();
         break;
       }
@@ -590,7 +585,7 @@ webSockets.on("connection", socket => {
 function updateWorld(now) {
   if (roundEndsAt && !roundEnded && now >= roundEndsAt) {
     roundEnded = true;
-    activeQuestion = null;
+    activeQuestions.clear();
     broadcast({ type: "round-ended", leaderboard: leaderboard() });
     return;
   }
@@ -668,6 +663,16 @@ function updateWorld(now) {
       }
     }
 
+    if (!activeQuestions.has(player.id)) {
+      for (const orb of specialOrbs) {
+        if (!orb.active || orb.mapId !== player.mapId || Math.hypot(player.x - orb.x, player.y - orb.y) >= radius + 10) continue;
+        orb.active = false;
+        orb.respawnAt = now + SPECIAL_ORB_RESPAWN_DELAY;
+        beginQuestion(player, now);
+        break;
+      }
+    }
+
     if (player.mapId === "plant") {
       for (const orb of plantOrbs) {
         if (!orb.active || Math.hypot(player.x - orb.x, player.y - orb.y) >= radius + 10) continue;
@@ -694,6 +699,11 @@ function updateWorld(now) {
   for (const orb of plantOrbs) {
     if (!orb.active && now >= orb.respawnAt) {
       Object.assign(orb, randomPosition("plant", 8), { active: true, respawnAt: 0 });
+    }
+  }
+  for (const orb of specialOrbs) {
+    if (!orb.active && now >= orb.respawnAt) {
+      Object.assign(orb, randomPosition(orb.mapId, 10), { active: true, respawnAt: 0 });
     }
   }
 
@@ -778,13 +788,11 @@ function updateWorld(now) {
     }
   }
 
-  if (activeQuestion && now >= activeQuestion.expiresAt) {
-    activeQuestion = null;
-    broadcast({ type: "quiz-ended" });
-  }
-  if (now >= nextQuestionAt) {
-    beginQuestion(now);
-    nextQuestionAt = now + QUIZ_INTERVAL;
+  for (const [playerId, question] of activeQuestions) {
+    if (now < question.expiresAt) continue;
+    activeQuestions.delete(playerId);
+    const player = players.get(playerId);
+    if (player) send(player.socket, { type: "quiz-ended" });
   }
   if (now >= nextBroadcastAt) {
     broadcastSnapshots();

@@ -69,6 +69,7 @@
   let oxygenBubbles = [];
   let oxygenZones = [];
   let plantOrbs = [];
+  let specialOrbs = [];
   let currentMap = null;
   let pointer = { x: 0, y: 0, active: false };
   let keys = new Set();
@@ -285,6 +286,7 @@
       oxygenBubbles = message.oxygenBubbles || [];
       oxygenZones = message.oxygenZones || [];
       plantOrbs = message.plantOrbs || [];
+      specialOrbs = message.specialOrbs || [];
       maybeShowDifferentiation();
       return;
     }
@@ -338,9 +340,13 @@
       questionCountdownTimer = 0;
       renderLeaderboard(message.leaderboard, finalLeaderboardList);
       const me = message.leaderboard.find(player => player.id === myId);
-      roundEndSummary.textContent = me
-        ? `You finished with ${me.score} points and ${Math.floor(me.mass)} mass.`
-        : "See how the players ranked this round.";
+      const winner = message.leaderboard[0];
+      document.getElementById("round-end-title").textContent = winner ? `${winner.name} wins!` : "Round complete";
+      roundEndSummary.textContent = winner && me?.id === winner.id
+        ? `You finished first with ${me.score} points and ${Math.floor(me.mass)} mass.`
+        : winner
+          ? `${winner.name} wins with ${winner.score} points. ${me ? `You finished with ${me.score} points and ${Math.floor(me.mass)} mass.` : ""}`
+          : "No players completed the round.";
       return;
     }
     if (message.type === "eaten") {
@@ -837,6 +843,23 @@
       ctx.beginPath();
       ctx.arc(x - 4, y - 4, 4, 0, TAU);
       ctx.fillStyle = "#efffff";
+      ctx.fill();
+    }
+
+    for (const orb of specialOrbs) {
+      if (orb.x < left || orb.x > right || orb.y < top || orb.y > bottom) continue;
+      const x = orb.x - cameraX + width / 2;
+      const y = orb.y - cameraY + height / 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, TAU);
+      ctx.fillStyle = "#f4a261";
+      ctx.shadowColor = "#ffe08a";
+      ctx.shadowBlur = 20;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, TAU);
+      ctx.fillStyle = "#fff3b0";
       ctx.fill();
     }
 

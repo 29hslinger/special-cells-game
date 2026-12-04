@@ -41,9 +41,11 @@ steps above for an online server.
 
 - Move with **WASD**, the **arrow keys**, or by pointing with the mouse.
 - Choose a name and a starter cell before joining a round. Each multiplayer
-  round lasts **5 minutes**.
+  round lasts **5 minutes**. The highest-ranked player when time runs out wins.
 - Collect glowing orbs for 10 points and growth; larger cells can eat smaller
   players.
+- Find one of the **30 special orbs** to open a cell question. Special orbs
+  respawn at a random location after 1 second; answer within 10 seconds.
 - At **100 points**, choose one compatible specialized cell. This choice is
   permanent for the round and gives you that cell's unique ability.
 - Embryonic Stem Cells can become nerve, muscle, sperm, red blood, white blood,
@@ -70,10 +72,8 @@ steps above for an online server.
 - Animal-map bots chase the closest living cell and remove 10 points every 2
   seconds. They do not target or attack each other, and no cell except a White
   Blood Cell can eat them.
-- Every 30 seconds, read a cell description and choose the matching cell. You
-  have 10 seconds to answer. The question closes as soon as you answer. A
-  correct answer earns 50 points; a wrong answer loses 20 points and makes your
-  cell shrink a little.
+- Read the description and choose the matching cell. A correct answer earns 50
+  points; a wrong answer loses 20 points and makes your cell shrink a little.
 - Press **E** or use the on-screen ability button to activate an active ability.
 - The leaderboard ranks the top 10 players by points, with mass as a tiebreaker.
 - Use **Leave Game** to return to the start screen.
